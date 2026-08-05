@@ -43,4 +43,55 @@ function start(){
 <\/script>
 </body>
 </html>
+"""
+def find_first_video_id(query);
+try:
+req=urllib.request.Request(
+    "https://www.youtube.com/results?search _query="+urllib.parse.quote_plus(query),
+    headers={"User-Agent":"Mozilla/5.0","Accept-Language":"en-Us","Cookie":"SOCS=CAI"})
+    html=urllib.request.urlopen(req,timeout=5).read().decode()
+    m=re.search(r'(?:"videoId":|/watch\?v=)"([A-Za--z0-9_-}{11})"',html)
+    return m.group(1) if m else None
+except Exception as e:
+ print("Scraper:",e); return None
+def build_youtube_target(cmd):
+ play="play" in cmd
+q=re.sub(r"(open youtube( and (play|search))?|play|search( for)?|on youtube)","",cmd).strip()
+if not q: return "https://www.youtube.com"
+if play:
+ vid=find_first_video_id(q)
+ id vid: return f"https://www.youtube.com/watch?v={vid}&autoplay=1"
+ return "https://www.youtube.com/results?search_query="+urllib.parse.quote_plus(q)
+def build_gmail_target(cmd):
+ to=body=""
+ if m:=re.search(r"to\s+([a-zA-Z0-9._%+\s]+?)(?=\s+(and|type|saying|$))",cmd):
+ to=m.group(1).replace(" ","")
+ if"@" not in to: to+="@gmail.com"
+if m:=re.search(r"(type|saying)\s+(.*)",cmd):
+ body=m.group(2).capitalize()
+if not(to or body): return "https://mail.google.com"
+ return "https://mail.google.com/mail/u/0/?"+urllib.parse.urlencode(
+{"view":"cm","fs":"1","to":to,"body":body})
+@app.route("/")
+def home():
+ return render_template_string(HTML)
+@app.post("/agent")
+def agent():
+data=request.get_json(silent=True)
+if not data or "text_command" not in data:
+ abort(400,description="Missing command")
+cmd=data["text_command"].lower().strip()
+if "youtube" in  cmd or "play" in cmd:
+ return jsonify(action="open_tab",url=build_youtube_target(cmd))
+if any(k in cmd for k in ["gmail","email","mail"]):
+return jsonify(action="open_tab",url=build_gmail_target(cmd))
+return jsonify(error="Only YouTube and Gmail commands supported.")
+if _name_=="_main_":
+ app.run(host="0.0.0.0",port=int(os.environ.get("PORT",8000)))
+
+
+
+
+
+ 
 
